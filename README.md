@@ -1,4 +1,3 @@
- 
 # Comparaison entre un CNN entraîné de zéro et le transfert d’apprentissage avec ResNet18 sur Animals-10
 
 **Niveau :** Master IA – Cohorte de mars  
@@ -386,6 +385,29 @@ Pour la comparaison finale sur le jeu de test, les deux configurations retenues 
 
 Ce choix est effectué uniquement à partir des performances de validation.
 
+### 7.4 Historiques et courbes d'apprentissage
+
+Les historiques CSV et les graphiques permettent d'étudier l'évolution des performances au fil des époques.
+
+Les fichiers d'historique enregistrent notamment la loss, l'accuracy, la précision macro, le rappel macro et le F1-score macro pour l'entraînement et la validation.
+
+Les graphiques permettent d'observer :
+
+- la vitesse de convergence de chaque modèle ;
+- l'évolution de la perte d'entraînement et de validation ;
+- la progression du F1-score macro ;
+- les écarts entre les performances d'entraînement et de validation ;
+- les éventuels signes de surapprentissage.
+
+Les quatre graphiques sont disponibles dans le dossier `results/` :
+
+- `CNN_SGD_curves.png`
+- `CNN_Adam_curves.png`
+- `ResNet18_SGD_curves.png`
+- `ResNet18_Adam_curves.png`
+
+Les historiques correspondants sont également conservés dans ce dossier au format CSV.
+
 ---
 
 ## 8. Évaluation finale sur le jeu de test
@@ -437,13 +459,25 @@ Ces éléments permettent d'examiner plus précisément les classes bien reconnu
 
 Le F1-score macro est particulièrement utile ici, car il accorde le même poids à chacune des dix classes, indépendamment du nombre d'images qu'elle contient.
 
+Les matrices de confusion sont enregistrées dans le dossier `results/` :
+
+- `CNN_confusion_matrix.png`
+- `ResNet18_confusion_matrix.png`
+
+Elles permettent de visualiser les prédictions correctes et les confusions entre les différentes catégories.
+
 ---
 
 ## 9. Analyse qualitative des erreurs
 
 Une analyse qualitative des erreurs a été réalisée à partir de cinq prédictions incorrectes pour chacun des deux modèles sélectionnés.
 
-Le fichier `results/error_analysis_to_complete.csv` regroupe dix observations au total :
+Le dossier `results/` contient les visualisations suivantes :
+
+- `CNN_five_errors_to_review.png`
+- `ResNet18_five_errors_to_review.png`
+
+Le fichier `error_analysis_to_complete.csv` regroupe dix observations au total :
 
 - cinq erreurs du CNN ;
 - cinq erreurs de ResNet18.
@@ -529,12 +563,14 @@ Plusieurs pistes pourraient être explorées pour améliorer le travail :
 
 ---
 
-## 11. Structure du dépôt GitHub
+## 11. Structure du projet et organisation des fichiers
 
-Le dépôt est organisé de la manière suivante :
+Le projet est organisé de manière à séparer le notebook principal, les artefacts nécessaires à la reproductibilité, les checkpoints des modèles et les résultats des expériences.
+
+L'organisation du projet est la suivante :
 
 ```text
-cnn-animals10-DoambaLoryHesdrie/
+Livrables/
 │
 ├── CNN_Animals10_Comparaison_Transfert_Apprentissage.ipynb
 ├── README.md
@@ -542,27 +578,112 @@ cnn-animals10-DoambaLoryHesdrie/
 ├── .gitignore
 │
 ├── artifacts/
-│   ├── split.csv
-│   └── class_to_idx.json
+│   ├── class_to_idx.json
+│   └── split.csv
 │
-├── results/
-│   ├── CNN_SGD_history.csv
-│   ├── CNN_Adam_history.csv
-│   ├── ResNet18_SGD_history.csv
-│   ├── ResNet18_Adam_history.csv
-│   ├── experiments_summary.csv
-│   └── error_analysis_to_complete.csv
+├── checkpoints/
+│   ├── CNN_SGD_best.pth
+│   ├── CNN_Adam_best.pth
+│   ├── ResNet18_SGD_best.pth
+│   └── ResNet18_Adam_best.pth
 │
-└── LICENSE
+└── results/
+    ├── CNN_Adam_curves.png
+    ├── CNN_Adam_history.csv
+    ├── CNN_SGD_curves.png
+    ├── CNN_SGD_history.csv
+    ├── CNN_confusion_matrix.png
+    ├── CNN_five_errors_to_review.png
+    │
+    ├── ResNet18_Adam_curves.png
+    ├── ResNet18_Adam_history.csv
+    ├── ResNet18_SGD_curves.png
+    ├── ResNet18_SGD_history.csv
+    ├── ResNet18_confusion_matrix.png
+    ├── ResNet18_five_errors_to_review.png
+    │
+    ├── error_analysis_to_complete.csv
+    ├── experiments_summary.csv
+    └── test_summary.csv
 ```
 
-Les noms de fichiers dans `results/` doivent correspondre aux fichiers réellement présents dans le dépôt.
+**Remarque :** les noms des fichiers de checkpoints illustrent ceux prévus par le notebook. Le dossier `checkpoints/` est conservé localement et exclu du dépôt GitHub. Les fichiers de résultats listés correspondent à ceux visibles dans le dossier `Livrables`.
 
-Le dataset original et les checkpoints volumineux ne sont pas inclus dans GitHub.
+### 11.1. Dossier `artifacts/`
 
-Les checkpoints `.pt` et `.pth` restent stockés localement.
+Ce dossier contient les fichiers nécessaires pour conserver la préparation des données et assurer la cohérence des expériences.
 
-### 11.1 Fichier .gitignore
+- **`class_to_idx.json`** : enregistre la correspondance entre les noms des classes et leurs indices numériques.
+- **`split.csv`** : conserve la répartition des images entre les ensembles d'entraînement, de validation et de test.
+
+Ces fichiers permettent de retrouver les mêmes partitions lors d'une nouvelle exécution du projet.
+
+### 11.2. Dossier `checkpoints/`
+
+Ce dossier contient les meilleurs checkpoints sauvegardés pendant les quatre expériences.
+
+Chaque checkpoint correspond au meilleur modèle obtenu selon le F1-score macro sur l'ensemble de validation.
+
+Les checkpoints permettent de recharger les modèles sélectionnés sans devoir reprendre leur entraînement.
+
+Les fichiers `.pth` sont conservés localement et ne doivent pas être envoyés sur GitHub en raison de leur taille. Ils peuvent être régénérés en exécutant les expériences dans le notebook.
+
+### 11.3. Dossier `results/`
+
+Ce dossier regroupe les résultats produits pendant les expériences.
+
+**Historiques d'entraînement (`*_history.csv`)**
+
+Les quatre fichiers CSV conservent l'évolution des métriques à chaque époque pour les différentes configurations :
+
+- `CNN_SGD_history.csv`
+- `CNN_Adam_history.csv`
+- `ResNet18_SGD_history.csv`
+- `ResNet18_Adam_history.csv`
+
+Ils permettent d'étudier la convergence et l'évolution des performances sur les ensembles d'entraînement et de validation.
+
+**Courbes d'entraînement (`*_curves.png`)**
+
+Les quatre images présentent les courbes d'évolution des expériences :
+
+- `CNN_SGD_curves.png`
+- `CNN_Adam_curves.png`
+- `ResNet18_SGD_curves.png`
+- `ResNet18_Adam_curves.png`
+
+Elles facilitent la comparaison de la convergence, de la stabilité de l'apprentissage et des éventuels écarts entre entraînement et validation.
+
+**Matrices de confusion**
+
+- `CNN_confusion_matrix.png`
+- `ResNet18_confusion_matrix.png`
+
+Ces figures permettent d'identifier les confusions entre les dix classes et de comparer les comportements des deux modèles sélectionnés.
+
+**Analyse visuelle des erreurs**
+
+- `CNN_five_errors_to_review.png`
+- `ResNet18_five_errors_to_review.png`
+- `error_analysis_to_complete.csv`
+
+Ces fichiers regroupent les erreurs de classification examinées pour les deux modèles, ainsi que les observations visuelles, les explications possibles et les pistes d'amélioration.
+
+**Tableaux récapitulatifs**
+
+- `experiments_summary.csv` : synthèse des quatre expériences, avec notamment les hyperparamètres, le nombre de paramètres entraînables, la meilleure époque, le meilleur F1-score de validation et la durée d'entraînement.
+- `test_summary.csv` : synthèse de l'évaluation finale des deux modèles sélectionnés sur le jeu de test.
+
+### 11.4. Fichiers principaux à la racine
+
+- **`CNN_Animals10_Comparaison_Transfert_Apprentissage.ipynb`** : notebook contenant le code, les expériences, les évaluations et les visualisations.
+- **`README.md`** : documentation du projet, du protocole expérimental, des résultats et des limites.
+- **`requirements.txt`** : dépendances Python complémentaires. PyTorch et Torchvision sont installés séparément avec la configuration CUDA adaptée.
+- **`.gitignore`** : règles permettant d'exclure les données volumineuses, les checkpoints et les fichiers temporaires.
+
+Le dataset original n'est pas intégré au dépôt GitHub. Il doit être téléchargé séparément depuis Kaggle.
+
+### 11.5. Fichier `.gitignore`
 
 Le fichier `.gitignore` permet d'éviter l'envoi de données volumineuses, de checkpoints et de fichiers temporaires.
 
