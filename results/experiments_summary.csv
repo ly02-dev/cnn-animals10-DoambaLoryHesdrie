@@ -1,0 +1,5 @@
+experiment,family,optimizer,learning_rate,trainable_parameters,initial_learning_rate,final_learning_rate,scheduler,best_epoch,best_val_f1_macro,duration_seconds
+CNN_SGD,CNN,SGD,0.01,423082,0.01,0.01,ReduceLROnPlateau factor=0.5 patience=1,9,0.5369904152753822,1671.0430481433868
+CNN_Adam,CNN,Adam,0.001,423082,0.001,0.00025,ReduceLROnPlateau factor=0.5 patience=1,10,0.634903901261619,1752.4310336112976
+ResNet18_SGD,ResNet18,SGD,0.001,11181642,0.001,0.0005,ReduceLROnPlateau factor=0.5 patience=1,4,0.9684524506295855,1271.1154046058655
+ResNet18_Adam,ResNet18,Adam,0.0001,11181642,0.0001,2.5e-05,ReduceLROnPlateau factor=0.5 patience=1,9,0.9654923906154412,1813.3634295463562
