@@ -581,7 +581,7 @@ Livrables/
 │   ├── class_to_idx.json
 │   └── split.csv
 │
-├── checkpoints/
+├── checkpoints/       # dossier local, exclu de Git
 │   ├── CNN_SGD_best.pth
 │   ├── CNN_Adam_best.pth
 │   ├── ResNet18_SGD_best.pth
@@ -607,7 +607,7 @@ Livrables/
     └── test_summary.csv
 ```
 
-**Remarque :** les noms des fichiers de checkpoints illustrent ceux prévus par le notebook. Le dossier `checkpoints/` est conservé localement et exclu du dépôt GitHub. Les fichiers de résultats listés correspondent à ceux visibles dans le dossier `Livrables`.
+**Remarque :** les noms des fichiers de checkpoints illustrent ceux prévus par le notebook. Le dossier `checkpoints/` est conservé localement et exclu du dépôt GitHub. Les fichiers de résultats listés correspondent à ceux visibles dans le dossier `Livrables` de notre drive personnel.
 
 ### 11.1. Dossier `artifacts/`
 
