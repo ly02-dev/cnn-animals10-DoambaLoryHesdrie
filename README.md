@@ -6,6 +6,11 @@
 **Framework :** PyTorch  
 **Environnement d’exécution :** Google Colab avec GPU NVIDIA Tesla T4
 
+## Présentation vidéo
+
+La vidéo présente le déroulement du projet, les architectures utilisées, les quatre expériences réalisées, les résultats obtenus ainsi que les principales conclusions.
+
+[Accéder à la vidéo de présentation sur Google Drive](https://drive.google.com/drive/folders/169cFCCRER7Va6kXbISyfEb57l9hiHsut)
 ---
 
 ## 1. Présentation du projet
