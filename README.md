@@ -1,23 +1,48 @@
-# Comparaison d’un CNN entraîné de zéro et du transfert d’apprentissage avec ResNet18 sur Animals-10
+ 
+# Comparaison entre un CNN entraîné de zéro et le transfert d’apprentissage avec ResNet18 sur Animals-10
 
-**Devoir de Master IA — Cohorte de mars**
+**Niveau :** Master IA – Cohorte de mars  
+**Dataset :** Animals-10  
+**Projet :** Classification d’images en 10 classes  
+**Framework :** PyTorch  
+**Environnement d’exécution :** Google Colab avec GPU NVIDIA Tesla T4
+
+---
 
 ## 1. Présentation du projet
 
-Ce projet consiste à comparer deux approches d’apprentissage profond pour la classification d’images sur le jeu de données Animals-10 :
+Ce projet a pour objectif de comparer deux approches de classification d’images :
 
-- Un réseau de neurones convolutif (CNN) entraîné entièrement de zéro.
-- Un modèle ResNet18 pré-entraîné sur ImageNet, adapté à la classification des dix catégories d’Animals-10 par transfert d’apprentissage.
+- Un réseau de neurones convolutif (CNN) construit et entraîné entièrement à partir de zéro.
+- Un modèle ResNet18 pré-entraîné sur ImageNet, utilisé dans une approche de transfert d’apprentissage (*Transfer Learning*).
 
-L’objectif est d’étudier leurs performances, leur convergence, leur capacité de généralisation et leur coût d’entraînement.
+Les deux approches sont évaluées sur le dataset Animals-10, qui contient des images réparties en dix catégories d’animaux.
 
-Quatre expériences sont réalisées en combinant deux architectures et deux optimiseurs : SGD et Adam.
+L’objectif est d’étudier les différences entre ces deux méthodes en matière de performances de classification, de convergence, de capacité de généralisation et de coût d’entraînement.
 
-## 2. Jeu de données Animals-10
+Pour rendre la comparaison plus complète, deux optimiseurs sont testés pour chaque architecture :
 
-Le dataset Animals-10 contient dix catégories d’animaux :
+- SGD avec momentum ;
+- Adam.
 
-| Classe originale | Classe en français |
+Cela donne quatre expériences indépendantes :
+
+1. CNN + SGD ;
+2. CNN + Adam ;
+3. ResNet18 + SGD ;
+4. ResNet18 + Adam.
+
+Les expériences sont comparées à partir des métriques calculées sur l’ensemble des prédictions, et non à partir d’une moyenne des métriques calculées par batch.
+
+---
+
+## 2. Présentation du dataset Animals-10
+
+Le dataset Animals-10 est un ensemble d’images destiné à la classification d’animaux.
+
+Il comporte les dix classes suivantes :
+
+| Nom du dossier | Classe utilisée dans le projet |
 |---|---|
 | cane | Chien |
 | cavallo | Cheval |
@@ -30,53 +55,118 @@ Le dataset Animals-10 contient dix catégories d’animaux :
 | ragno | Araignée |
 | scoiattolo | Écureuil |
 
-Le corpus contient **26 179 images** réparties entre ces dix catégories.
+Le corpus utilisé contient **26 179 images**.
 
-### 2.1 Source et téléchargement
+### 2.1 Répartition des images
 
-- **Source :** Kaggle — Animals-10.
-- **Archive téléchargée :** `archive.zip`.
-- **Méthode :** téléchargement manuel depuis Kaggle.
-- **Date et heure du téléchargement :** 19 décembre 2026 à 10 h.
-- **Version du dataset :** aucun numéro de version n’a été identifié sur la page Kaggle au moment du téléchargement.
-- **Indicateur affiché sur la page :** Usability 10.00.
+| Classe | Nombre d’images |
+|---|---:|
+| Chien | 4 863 |
+| Cheval | 2 623 |
+| Éléphant | 1 446 |
+| Papillon | 2 112 |
+| Poule | 3 098 |
+| Chat | 1 668 |
+| Vache | 1 866 |
+| Mouton | 1 820 |
+| Araignée | 4 821 |
+| Écureuil | 1 862 |
+| **Total** | **26 179** |
 
-L’archive a été extraite localement pour préparer les images. Le corpus original et l’archive ZIP ne sont pas inclus dans ce dépôt GitHub.
+Le dataset présente un déséquilibre entre les classes. Les catégories Chien et Araignée sont notamment plus représentées que la classe Éléphant.
 
-### 2.2 Préparation des données
+Ce déséquilibre justifie l’utilisation de métriques complémentaires à l’accuracy, notamment la précision, le rappel et le F1-score macro.
 
-Les images ont été vérifiées avant la création des partitions. Aucune image corrompue n’a été détectée lors de la vérification effectuée.
+### 2.2 Source et version du dataset
 
-Les données ont été réparties de manière stratifiée afin de conserver les proportions des classes :
+Le dataset a été téléchargé manuellement depuis Kaggle le **19 décembre 2026 à 10 h**.
 
-| Partition | Proportion | Nombre d’images |
-|---|---:|---:|
-| Entraînement | 70 % | 18 325 |
-| Validation | 15 % | 3 927 |
-| Test | 15 % | 3 927 |
-| **Total** | **100 %** | **26 179** |
+Le fichier téléchargé était nommé `archive.zip`.
 
-La graine aléatoire utilisée est **42**.
+Aucun numéro de version explicite du dataset n'a été identifié lors du téléchargement. La valeur « Usability 10.00 » affichée sur la page Kaggle correspond à un indicateur de la plateforme et non à un numéro de version du dataset.
 
-Les fichiers `split.csv` et `class_to_idx.json`, enregistrés dans le dossier `artifacts/`, permettent de documenter et de reproduire cette répartition.
+Le corpus original est conservé en dehors du dépôt GitHub afin d'éviter d'y inclure des fichiers volumineux.
 
-Les transformations appliquées aux données d’entraînement comprennent :
+### 2.3 Vérification des images
 
-- Recadrage et redimensionnement aléatoires à 224 × 224 pixels.
-- Retournement horizontal aléatoire.
-- Conversion en tenseur.
-- Normalisation.
+Les images ont été vérifiées avant la préparation des partitions.
 
-Les données de validation et de test utilisent un prétraitement déterministe, sans augmentation aléatoire.
+La vérification avec PIL (`Image.verify()`) n'a détecté aucune image corrompue parmi les 26 179 fichiers examinés.
 
-## 3. Environnement technique
+Les dimensions des images d'origine sont variables. Elles ont donc été uniformisées pendant le prétraitement afin de permettre leur utilisation dans les architectures étudiées.
 
-Les expériences ont été réalisées sur **Google Colab**, avec un GPU NVIDIA Tesla T4.
+---
 
-### 3.1 Versions des bibliothèques
+## 3. Préparation des données
 
-| Composant | Version |
+### 3.1 Séparation des données
+
+Le dataset a été divisé en trois sous-ensembles :
+
+- 70 % pour l'entraînement ;
+- 15 % pour la validation ;
+- 15 % pour le test.
+
+La séparation a été effectuée de manière stratifiée afin de conserver les proportions des dix classes dans les trois partitions.
+
+La graine aléatoire utilisée est :
+
+`SEED = 42`
+
+La répartition obtenue est la suivante :
+
+| Partition | Nombre d'images |
+|---|---:|
+| Entraînement | 18 325 |
+| Validation | 3 927 |
+| Test | 3 927 |
+| **Total** | **26 179** |
+
+Les fichiers suivants permettent de conserver la trace de cette préparation :
+
+- `artifacts/split.csv` : correspondance entre chaque image et sa partition ;
+- `artifacts/class_to_idx.json` : correspondance entre les classes et leurs indices.
+
+Des vérifications ont également été effectuées pour confirmer l'absence de chevauchement entre les partitions et vérifier que leur union couvre l'ensemble du dataset.
+
+### 3.2 Prétraitement et augmentation des images
+
+Toutes les images sont redimensionnées et préparées pour être utilisées avec une résolution de **224 × 224 pixels**.
+
+Les transformations appliquées aux données d'entraînement sont :
+
+- `RandomResizedCrop(224, scale=(0.8, 1.0))` ;
+- `RandomHorizontalFlip` ;
+- `ColorJitter` avec une variation de luminosité, de contraste et de saturation de 0,15 ;
+- `ToTensor()` ;
+- `Normalize()`.
+
+L'augmentation des données permet de diversifier les exemples présentés au modèle pendant l'entraînement et de limiter le risque de surapprentissage.
+
+La transformation `ColorJitter` introduit de légères variations de luminosité, de contraste et de saturation. Elle permet ainsi de rendre le modèle moins dépendant des conditions visuelles exactes des images d'entraînement.
+
+Pour la validation et le test, aucune augmentation aléatoire n'est appliquée. Les transformations sont déterministes :
+
+- `Resize(256)` ;
+- `CenterCrop(224)` ;
+- `ToTensor()` ;
+- `Normalize()`.
+
+Cette différence garantit que les images de validation et de test sont évaluées dans des conditions reproductibles.
+
+Les mêmes partitions et les mêmes dimensions d'entrée sont utilisées pour les deux familles de modèles.
+
+---
+
+## 4. Environnement technique
+
+Les expériences ont été réalisées dans Google Colab avec un GPU NVIDIA Tesla T4.
+
+### 4.1 Configuration matérielle et logicielle
+
+| Élément | Version ou configuration |
 |---|---|
+| Environnement | Google Colab |
 | Python | 3.13.18 |
 | PyTorch | 2.14.1+cu130 |
 | Torchvision | 0.29.1+cu130 |
@@ -84,61 +174,85 @@ Les expériences ont été réalisées sur **Google Colab**, avec un GPU NVIDIA 
 | Matplotlib | 3.10.0 |
 | Pillow | 13.0.0 |
 | Scikit-learn | 1.6.1 |
+| GPU | NVIDIA Tesla T4 |
+| Accélération | CUDA |
+| Périphérique PyTorch | `cuda` |
 
-### 3.2 Configuration matérielle et expérimentale
+PyTorch et Torchvision ont été utilisés avec leurs versions compatibles CUDA.
 
-- Environnement : Google Colab.
-- GPU : NVIDIA Tesla T4.
-- Accélérateur utilisé : CUDA (`cuda`).
-- Version CUDA associée aux compilations PyTorch/Torchvision : 13.0.
-- Taille des images : 224 × 224 pixels.
-- Batch size : 32.
-- Graine aléatoire : 42.
-- Nombre maximal d’époques : 10.
-- Patience d’arrêt anticipé : 3.
-- Weight decay : 0.0001.
+La disponibilité du GPU a été vérifiée avec `torch.cuda.is_available()`, qui a retourné `True`.
 
-### 3.3 Installation des dépendances
+Le périphérique utilisé pour les expériences était donc :
 
-Les dépendances principales sont listées dans le fichier `requirements.txt`.
+`cuda`
 
-Pour installer PyTorch et Torchvision avec une prise en charge GPU, il est nécessaire de suivre les instructions officielles correspondant à l'environnement utilisé :
+### 4.2 Dépendances
+
+Les dépendances Python complémentaires sont regroupées dans le fichier `requirements.txt`.
+
+PyTorch et Torchvision doivent être installés séparément avec les versions et la configuration CUDA adaptées à l'environnement utilisé.
+
+La procédure officielle d'installation est disponible ici :
 
 https://pytorch.org/get-started/locally/
 
-Les autres dépendances peuvent être installées avec :
+---
 
-```bash
-pip install -r requirements.txt
-```
+## 5. Architectures étudiées
 
-La disponibilité de CUDA dépend du matériel et de la configuration de l'environnement d'exécution.
+### 5.1 CNN entraîné à partir de zéro
 
-## 4. Architectures étudiées
+Le premier modèle est un réseau convolutif construit entièrement pour ce projet.
 
-### 4.1 CNN entraîné de zéro
+Il est initialisé avec des poids aléatoires et ne bénéficie d'aucun pré-entraînement.
 
-Un réseau convolutif personnalisé a été construit et initialisé avec des poids aléatoires.
+Son architecture comprend :
 
-Il comporte quatre blocs convolutifs comprenant des couches de convolution, de normalisation BatchNorm, des activations ReLU et des opérations de MaxPooling.
+- quatre blocs convolutifs ;
+- des couches Batch Normalization ;
+- des fonctions d'activation ReLU ;
+- des opérations de Max Pooling ;
+- une couche Adaptive Average Pooling ;
+- des couches entièrement connectées ;
+- des couches Dropout ;
+- une couche de sortie correspondant aux dix classes.
 
-La tête de classification utilise un Adaptive Average Pooling, des couches entièrement connectées et du Dropout pour limiter le surapprentissage.
+La tête de classification comprend notamment deux couches linéaires, avec des couches Dropout pour limiter le surapprentissage.
 
-Le nombre de paramètres entraînables est de **423 082**.
+Le Dropout est utilisé avec des probabilités de 0,4 et 0,3 dans la tête de classification.
 
-### 4.2 Transfert d’apprentissage avec ResNet18
+Le modèle compte **423 082 paramètres entraînables**.
 
-Le modèle ResNet18 utilise les poids pré-entraînés `ResNet18_Weights.IMAGENET1K_V1`.
+Cette architecture permet d'étudier les performances d'un CNN qui doit apprendre les caractéristiques visuelles directement à partir des images du dataset.
 
-La couche de classification finale a été remplacée afin de prédire les dix classes d’Animals-10.
+### 5.2 ResNet18 avec transfert d'apprentissage
 
-Tous les paramètres du modèle ont été rendus entraînables : il s’agit donc d’un fine-tuning complet.
+Le deuxième modèle repose sur ResNet18, une architecture résiduelle pré-entraînée sur ImageNet.
 
-Les couches BatchNorm sont conservées et fonctionnent selon le mode entraînement ou évaluation du modèle.
+Les poids utilisés sont :
 
-Le nombre de paramètres entraînables est de **11 181 642**.
+`ResNet18_Weights.IMAGENET1K_V1`
 
-## 5. Protocole expérimental
+La couche de classification originale est remplacée par une nouvelle tête adaptée aux dix classes d'Animals-10.
+
+Cette tête comprend :
+
+- une couche Dropout de probabilité 0,3 ;
+- une couche linéaire de sortie vers les dix classes.
+
+Dans cette expérience, l'ensemble du réseau est dégelé : **tous les paramètres de ResNet18 sont entraînables**.
+
+Le modèle compte **11 181 642 paramètres entraînables**.
+
+Le choix du fine-tuning complet permet d'adapter les représentations apprises sur ImageNet aux caractéristiques spécifiques du dataset Animals-10.
+
+Les couches Batch Normalization suivent le comportement normal du modèle : leurs statistiques sont mises à jour pendant l'entraînement et utilisées en mode évaluation pendant la validation et le test.
+
+---
+
+## 6. Protocole expérimental
+
+### 6.1 Les quatre expériences
 
 Quatre expériences indépendantes ont été réalisées :
 
@@ -149,86 +263,275 @@ Quatre expériences indépendantes ont été réalisées :
 | ResNet18_SGD | ResNet18 pré-entraîné | SGD |
 | ResNet18_Adam | ResNet18 pré-entraîné | Adam |
 
-Les taux d’apprentissage initiaux sont :
+Pour chaque expérience, un nouveau modèle et un nouvel optimiseur sont créés.
+
+Les quatre expériences utilisent les mêmes partitions d'entraînement, de validation et de test.
+
+### 6.2 Hyperparamètres
+
+Les taux d'apprentissage initiaux sont les suivants :
 
 | Expérience | Learning rate initial |
 |---|---:|
-| CNN_SGD | 0.01 |
-| CNN_Adam | 0.001 |
-| ResNet18_SGD | 0.001 |
+| CNN_SGD | 0.0100 |
+| CNN_Adam | 0.0010 |
+| ResNet18_SGD | 0.0010 |
 | ResNet18_Adam | 0.0001 |
 
-Un scheduler `ReduceLROnPlateau` est utilisé pour réduire le taux d’apprentissage lorsque le F1-score macro de validation cesse de s’améliorer.
+Pour SGD, le momentum est fixé à 0,9.
 
-Les performances sont évaluées à chaque époque à l’aide de la loss, de l’accuracy, de la précision macro, du rappel macro et du F1-score macro.
+Le weight decay est fixé à `1e-4`.
 
-Le meilleur checkpoint de chaque expérience est sauvegardé selon le F1-score macro obtenu sur l’ensemble de validation.
+La taille de batch est de 32 images et la taille maximale d'entraînement est de 15 époques.
 
-Le jeu de test est conservé pour l’évaluation finale des configurations sélectionnées.
+### 6.3 Scheduler et arrêt anticipé
 
-## 6. Résultats des quatre expériences
+Un scheduler `ReduceLROnPlateau` est utilisé pour adapter le taux d'apprentissage en fonction du F1-score macro de validation.
 
-Les résultats obtenus sur l’ensemble de validation sont présentés ci-dessous.
+Ses principaux paramètres sont :
 
-| Expérience | Paramètres entraînables | Meilleure époque | F1-score macro validation | Durée |
+- mode : `max` ;
+- facteur de réduction : 0,5 ;
+- patience : 1 ;
+- taux d'apprentissage minimal : `1e-6`.
+
+Le scheduler réduit le taux d'apprentissage lorsque le F1-score macro de validation ne s'améliore plus suffisamment.
+
+Un mécanisme d'arrêt anticipé permet également de mettre fin à l'entraînement lorsque les performances de validation cessent de progresser.
+
+### 6.4 Calcul des métriques
+
+Les métriques suivantes sont calculées à chaque époque :
+
+- perte moyenne (*loss*) ;
+- accuracy ;
+- précision macro ;
+- rappel macro ;
+- F1-score macro.
+
+Les métriques de classification sont calculées à partir de l'ensemble des prédictions de l'époque, et non à partir de la moyenne des scores calculés batch par batch.
+
+La perte moyenne est pondérée par le nombre d'exemples de chaque batch.
+
+Pendant l'entraînement, le modèle est placé en mode `model.train()`.
+
+Pendant la validation, il est placé en mode `model.eval()` et les prédictions sont calculées avec `torch.no_grad()`.
+
+Les métriques d'entraînement sont calculées sur les images transformées avec les augmentations aléatoires. Les métriques de validation sont calculées sur les images prétraitées de manière déterministe.
+
+### 6.5 Sélection des meilleurs modèles
+
+Pour chaque expérience, le meilleur checkpoint est sauvegardé selon le F1-score macro obtenu sur la validation.
+
+Le checkpoint conserve notamment :
+
+- les poids du modèle ;
+- la famille et l'architecture du modèle ;
+- l'époque du meilleur résultat ;
+- le F1-score macro de validation ;
+- la correspondance `class_to_idx` ;
+- la taille d'image ;
+- les paramètres de normalisation ;
+- la graine aléatoire ;
+- l'optimiseur et ses paramètres ;
+- les informations relatives au scheduler.
+
+Les modèles finaux sont sélectionnés uniquement à partir des performances de validation.
+
+Le jeu de test n'est pas utilisé pour choisir les hyperparamètres, les époques ou les modèles.
+
+---
+
+## 7. Résultats des quatre expériences
+
+### 7.1 Comparaison des expériences sur la validation
+
+Le tableau suivant présente les résultats obtenus pendant les quatre expériences.
+
+| Expérience | Paramètres entraînables | Meilleure époque | F1 macro validation | Durée |
 |---|---:|---:|---:|---:|
-| CNN_SGD | 423 082 | 9 | 53.70 % | 27 min 51 s |
-| CNN_Adam | 423 082 | 10 | 63.49 % | 29 min 12 s |
-| ResNet18_SGD | 11 181 642 | 4 | 96.85 % | 21 min 11 s |
-| ResNet18_Adam | 11 181 642 | 9 | 96.55 % | 30 min 13 s |
+| CNN_SGD | 423 082 | 9 | 0,5370 | 27 min 51 s |
+| CNN_Adam | 423 082 | 10 | 0,6349 | 29 min 12 s |
+| ResNet18_SGD | 11 181 642 | 4 | 0,9685 | 21 min 11 s |
+| ResNet18_Adam | 11 181 642 | 9 | 0,9655 | 30 min 13 s |
 
-Le CNN entraîné de zéro obtient son meilleur résultat avec Adam, tandis que ResNet18 obtient son meilleur résultat avec SGD.
+Les durées correspondent aux durées enregistrées pendant les expériences dans l'environnement utilisé.
 
-Les configurations sélectionnées pour l’évaluation finale sont donc :
+### 7.2 Analyse des résultats
 
-- **CNN_Adam** pour la famille CNN.
-- **ResNet18_SGD** pour la famille ResNet18.
+Les résultats montrent une différence importante entre le CNN entraîné de zéro et ResNet18.
 
-## 7. Évaluation finale sur le jeu de test
+Pour le CNN, Adam obtient un meilleur F1-score macro de validation que SGD :
 
-Les deux configurations sélectionnées ont été évaluées sur le même jeu de test, qui n’a pas servi à choisir les modèles.
+- CNN + SGD : 53,70 % ;
+- CNN + Adam : 63,49 %.
 
-| Métrique | CNN avec Adam | ResNet18 avec SGD |
+Adam apporte donc une amélioration d'environ 9,79 points de pourcentage par rapport à SGD pour cette architecture.
+
+Pour ResNet18, les deux optimiseurs obtiennent des performances élevées :
+
+- ResNet18 + SGD : 96,85 % ;
+- ResNet18 + Adam : 96,55 %.
+
+SGD obtient ici le meilleur F1-score macro de validation, avec une différence d'environ 0,30 point de pourcentage.
+
+Le modèle ResNet18 converge également vers de très bonnes performances en moins d'époques que le CNN construit de zéro.
+
+### 7.3 Sélection des modèles
+
+Pour la comparaison finale sur le jeu de test, les deux configurations retenues sont :
+
+- **CNN + Adam**, avec un F1-score macro de validation de 0,6349 ;
+- **ResNet18 + SGD**, avec un F1-score macro de validation de 0,9685.
+
+Ce choix est effectué uniquement à partir des performances de validation.
+
+---
+
+## 8. Évaluation finale sur le jeu de test
+
+Après la sélection des configurations, les meilleurs checkpoints sont rechargés et évalués sur les mêmes images du jeu de test.
+
+### 8.1 Résultats globaux
+
+| Métrique | CNN + Adam | ResNet18 + SGD |
 |---|---:|---:|
-| Loss | 0.9738 | 0.1106 |
-| Accuracy | 67.20 % | 97.02 % |
-| Précision macro | 67.60 % | 96.79 % |
-| Rappel macro | 62.80 % | 96.54 % |
-| F1-score macro | 64.25 % | 96.64 % |
+| Loss | 0,9738 | 0,1106 |
+| Accuracy | 67,20 % | 97,02 % |
+| Précision macro | 67,60 % | 96,79 % |
+| Rappel macro | 62,80 % | 96,54 % |
+| F1-score macro | 64,25 % | 96,64 % |
 
-ResNet18 obtient un F1-score macro supérieur de **32.40 points de pourcentage** à celui du CNN entraîné de zéro.
+### 8.2 Interprétation
 
-Les matrices de confusion et les graphiques associés sont disponibles dans le dossier `results/`.
+Sur le jeu de test, ResNet18 obtient une accuracy de 97,02 % et un F1-score macro de 96,64 %.
 
-Les rapports de classification par classe permettent également d’examiner les performances sur chacune des dix catégories.
+Le CNN entraîné de zéro obtient une accuracy de 67,20 % et un F1-score macro de 64,25 %.
 
-## 8. Analyse et interprétation
+L'écart de F1-score macro entre les deux modèles est donc d'environ **32,40 points de pourcentage**.
 
-Les résultats montrent une différence importante entre les deux approches. Le CNN entraîné de zéro atteint un F1-score macro de validation de 63.49 % avec Adam, contre 96.85 % pour ResNet18 avec SGD. Cette différence suggère que les caractéristiques visuelles apprises pendant le pré-entraînement sur ImageNet apportent un avantage important pour la classification des animaux.
+Cette différence montre l'intérêt du transfert d'apprentissage dans cette expérience.
 
-Le choix de l’optimiseur influence également les résultats. Adam améliore les performances du CNN par rapport à SGD, tandis que SGD obtient le meilleur résultat pour ResNet18. Le transfert d’apprentissage permet ici d’obtenir de meilleures performances avec un temps d’entraînement inférieur dans la configuration sélectionnée.
+ResNet18 bénéficie de représentations visuelles déjà apprises sur ImageNet. Le modèle dispose ainsi d'une base de caractéristiques plus riche dès le début de l'entraînement.
 
-L’analyse des erreurs de classification permet d’identifier des difficultés liées à la qualité des images, aux occlusions, aux arrière-plans complexes, aux ressemblances visuelles entre certaines catégories et à la présence éventuelle d’images ambiguës. Ces observations doivent être distinguées des hypothèses sur les causes des erreurs. Les résultats restent néanmoins limités par l’utilisation d’une seule graine aléatoire et d’une seule partition du dataset.
+Le CNN, quant à lui, doit apprendre progressivement les caractéristiques utiles à partir du seul dataset Animals-10. Malgré l'utilisation de Batch Normalization, de Dropout et d'augmentations, ses performances restent nettement inférieures.
+
+### 8.3 Comparaison validation-test
+
+| Modèle sélectionné | F1 macro validation | F1 macro test |
+|---|---:|---:|
+| CNN + Adam | 63,49 % | 64,25 % |
+| ResNet18 + SGD | 96,85 % | 96,64 % |
+
+Pour le CNN, le F1-score macro du test est légèrement supérieur à celui de la validation.
+
+Pour ResNet18, le score de test est légèrement inférieur au score de validation.
+
+Ces différences restent faibles au regard des performances globales observées. Elles ne permettent toutefois pas, à elles seules, de conclure définitivement sur la capacité de généralisation des modèles.
+
+### 8.4 Performances par classe et matrices de confusion
+
+Le notebook produit les rapports de classification par classe et les matrices de confusion pour les deux modèles sélectionnés.
+
+Ces éléments permettent d'examiner plus précisément les classes bien reconnues et celles qui provoquent davantage d'erreurs.
+
+Le F1-score macro est particulièrement utile ici, car il accorde le même poids à chacune des dix classes, indépendamment du nombre d'images qu'elle contient.
+
+---
 
 ## 9. Analyse qualitative des erreurs
 
-Une analyse qualitative de cinq erreurs de classification par modèle a été réalisée.
+Une analyse qualitative des erreurs a été réalisée à partir de cinq prédictions incorrectes pour chacun des deux modèles sélectionnés.
 
-Pour chaque exemple, les informations suivantes sont étudiées :
+Le fichier `results/error_analysis_to_complete.csv` regroupe dix observations au total :
 
-- Le modèle utilisé.
-- Le chemin de l’image.
-- La classe réelle.
-- La classe prédite.
-- La cause visuelle observée.
-- Une explication possible à vérifier.
-- Une piste d’amélioration.
+- cinq erreurs du CNN ;
+- cinq erreurs de ResNet18.
 
-Les résultats de cette analyse sont conservés dans le fichier `error_analysis_to_complete.csv`.
+Pour chaque erreur, le fichier contient :
 
-Les images illustrant les erreurs sont également disponibles dans le dossier `results/`.
+- le modèle concerné ;
+- le chemin relatif de l'image ;
+- la classe réelle ;
+- la classe prédite ;
+- une observation visuelle ;
+- une explication possible à vérifier ;
+- une piste d'amélioration.
 
-## 10. Structure du dépôt
+Cette analyse permet de compléter les résultats numériques par une interprétation qualitative.
+
+Les erreurs peuvent notamment être étudiées sous l'angle de la ressemblance visuelle entre certaines catégories, de la qualité des images, de l'angle de prise de vue, de l'arrière-plan ou de la visibilité de l'animal.
+
+Les explications proposées constituent des hypothèses à vérifier à partir des images concernées. Elles ne doivent pas être considérées automatiquement comme des causes démontrées des erreurs.
+
+---
+
+## 10. Analyse générale et discussion
+
+### 10.1 Convergence et performances
+
+Les expériences montrent que ResNet18 atteint des performances nettement supérieures à celles du CNN entraîné de zéro.
+
+Le meilleur modèle de la famille ResNet18, entraîné avec SGD, atteint un F1-score macro de validation de 96,85 % dès sa quatrième époque.
+
+Le meilleur CNN, entraîné avec Adam, atteint un F1-score macro de validation de 63,49 % à sa dixième époque.
+
+Cette différence peut s'expliquer par le pré-entraînement de ResNet18 sur ImageNet. Les premières couches du réseau ont déjà appris des caractéristiques visuelles générales qui peuvent être réutilisées pour reconnaître les animaux.
+
+Le CNN construit de zéro doit apprendre ces caractéristiques sans bénéficier de cette initialisation.
+
+### 10.2 Influence de l'optimiseur
+
+L'influence de l'optimiseur varie selon l'architecture.
+
+Pour le CNN, Adam obtient de meilleurs résultats que SGD. Il semble donc mieux adapté à l'apprentissage de cette architecture dans les conditions expérimentales retenues.
+
+Pour ResNet18, SGD obtient un résultat légèrement supérieur à Adam sur la validation et sur le test dans les configurations sélectionnées.
+
+Il ne s'agit cependant pas d'une preuve générale de supériorité de SGD ou d'Adam. Les taux d'apprentissage initiaux diffèrent selon les expériences et les architectures, et les résultats dépendent également du scheduler et des autres hyperparamètres.
+
+### 10.3 Coût d'entraînement
+
+ResNet18 contient environ 11,18 millions de paramètres entraînables, contre environ 423 000 pour le CNN.
+
+Malgré ce nombre de paramètres beaucoup plus important, ResNet18 + SGD a obtenu la meilleure performance en environ 21 minutes et 11 secondes, contre environ 29 minutes et 12 secondes pour CNN + Adam.
+
+Dans cet environnement, le transfert d'apprentissage permet donc d'obtenir de meilleures performances tout en réduisant le temps nécessaire pour atteindre le meilleur résultat de validation.
+
+Les durées restent toutefois dépendantes du matériel, de la disponibilité du GPU et des conditions d'exécution de Google Colab.
+
+### 10.4 Limites de l'expérience
+
+Plusieurs limites doivent être prises en compte :
+
+- Les expériences ont été réalisées avec une seule graine principale, fixée à 42.
+- Les résultats peuvent varier avec d'autres partitions ou initialisations.
+- Les taux d'apprentissage ont été choisis pour les configurations étudiées et ne représentent pas une recherche exhaustive d'hyperparamètres.
+- Les durées mesurées dépendent du matériel et de l'environnement Google Colab.
+- L'analyse qualitative porte sur un nombre limité d'erreurs.
+- ResNet18 est entièrement fine-tuné, ce qui implique un coût d'entraînement différent d'une stratégie où seules les dernières couches seraient entraînées.
+
+Par ailleurs, même si les graines aléatoires sont réinitialisées au début de chaque expérience, le générateur utilisé par le DataLoader pour l'ordre des mini-batchs évolue au fil des expériences. Les partitions restent identiques, mais l'ordre des mini-batchs n'est donc pas nécessairement réinitialisé de manière indépendante pour chaque expérience.
+
+Cette particularité constitue une limite de reproductibilité à prendre en compte dans l'interprétation des résultats.
+
+### 10.5 Améliorations possibles
+
+Plusieurs pistes pourraient être explorées pour améliorer le travail :
+
+- Répéter les expériences avec plusieurs graines aléatoires.
+- Effectuer une recherche plus approfondie des taux d'apprentissage.
+- Comparer le fine-tuning complet de ResNet18 avec une stratégie où certaines couches sont gelées.
+- Tester d'autres architectures pré-entraînées.
+- Étudier plus précisément les classes présentant les erreurs les plus fréquentes.
+- Comparer différentes stratégies d'augmentation des données.
+- Réinitialiser explicitement le générateur du DataLoader pour chaque expérience afin de mieux contrôler l'ordre des mini-batchs.
+
+---
+
+## 11. Structure du dépôt GitHub
+
+Le dépôt est organisé de la manière suivante :
 
 ```text
 cnn-animals10-DoambaLoryHesdrie/
@@ -242,59 +545,127 @@ cnn-animals10-DoambaLoryHesdrie/
 │   ├── split.csv
 │   └── class_to_idx.json
 │
-└── results/
-    ├── experiments_summary.csv
-    ├── test_summary.csv
-    ├── CNN_SGD_history.csv
-    ├── CNN_Adam_history.csv
-    ├── ResNet18_SGD_history.csv
-    ├── ResNet18_Adam_history.csv
-    ├── CNN_SGD_curves.png
-    ├── CNN_Adam_curves.png
-    ├── ResNet18_SGD_curves.png
-    ├── ResNet18_Adam_curves.png
-    ├── CNN_confusion_matrix.png
-    ├── ResNet18_confusion_matrix.png
-    ├── CNN_five_errors_to_review.png
-    ├── ResNet18_five_errors_to_review.png
-    └── error_analysis_to_complete.csv
+├── results/
+│   ├── CNN_SGD_history.csv
+│   ├── CNN_Adam_history.csv
+│   ├── ResNet18_SGD_history.csv
+│   ├── ResNet18_Adam_history.csv
+│   ├── experiments_summary.csv
+│   └── error_analysis_to_complete.csv
+│
+└── LICENSE
 ```
 
-Les checkpoints des modèles (`.pth`) sont conservés localement et ne sont pas publiés sur GitHub en raison de leur taille. Ils peuvent être régénérés en exécutant les expériences.
+Les noms de fichiers dans `results/` doivent correspondre aux fichiers réellement présents dans le dépôt.
 
-## 11. Reproduire les expériences
+Le dataset original et les checkpoints volumineux ne sont pas inclus dans GitHub.
 
-Pour reproduire le projet :
+Les checkpoints `.pt` et `.pth` restent stockés localement.
 
-1. Cloner le dépôt GitHub.
-2. Installer les dépendances nécessaires dans un environnement compatible avec les versions indiquées.
-3. Télécharger manuellement le dataset Animals-10 depuis Kaggle.
-4. Extraire l’archive et placer le dossier `raw-img` dans `data/animals10/`, ou adapter la variable `DATA_ROOT` dans le notebook.
-5. Ouvrir le notebook sur Google Colab ou dans un environnement Jupyter compatible.
-6. Sélectionner un GPU si disponible.
-7. Exécuter les cellules dans l’ordre pour préparer les données, entraîner les quatre configurations et réaliser l’évaluation finale.
+### 11.1 Fichier .gitignore
 
-Les fichiers de partitionnement et de correspondance des classes sont disponibles dans `artifacts/`.
+Le fichier `.gitignore` permet d'éviter l'envoi de données volumineuses, de checkpoints et de fichiers temporaires.
 
-## 12. Limites et perspectives d’amélioration
-
-Cette étude présente certaines limites :
-
-- Les expériences reposent sur une seule graine aléatoire.
-- Le budget d’entraînement est limité à dix époques.
-- Les performances peuvent varier selon la partition et les conditions matérielles.
-- Le fine-tuning complet de ResNet18 entraîne un nombre de paramètres nettement supérieur à celui du CNN personnalisé.
-
-Plusieurs améliorations sont envisageables : répéter les expériences avec plusieurs graines, tester d’autres architectures pré-entraînées, effectuer une recherche plus approfondie des hyperparamètres, comparer le fine-tuning complet avec le gel de certaines couches et analyser plus systématiquement les erreurs de classification.
-
-## 13. Conclusion
-
-Cette comparaison met en évidence l’intérêt du transfert d’apprentissage pour la classification d’images sur Animals-10.
-
-ResNet18 pré-entraîné sur ImageNet, optimisé avec SGD, obtient les meilleures performances avec un F1-score macro de 96.64 % sur le jeu de test, contre 64.25 % pour le CNN entraîné de zéro avec Adam.
-
-Dans les conditions expérimentales étudiées, le transfert d’apprentissage constitue donc l’approche la plus performante pour cette tâche.
+```gitignore
+data/
+*.zip
+*.pt
+*.pth
+checkpoints/
+runs/
+wandb/
+.ipynb_checkpoints/
+.env
+kaggle.json
+__pycache__/
+```
 
 ---
 
-**Projet réalisé dans le cadre du devoir de Master IA — Cohorte de mars.**
+## 12. Instructions pour reproduire les expériences
+
+### 12.1 Préparer l'environnement
+
+Créer un environnement Python compatible avec les versions utilisées pendant les expériences.
+
+Installer d'abord PyTorch et Torchvision avec une configuration CUDA adaptée au matériel, à partir du site officiel :
+
+https://pytorch.org/get-started/locally/
+
+Installer ensuite les autres dépendances :
+
+```bash
+pip install -r requirements.txt
+```
+
+### 12.2 Préparer le dataset
+
+Télécharger Animals-10 depuis Kaggle et organiser les images selon les dossiers de classes attendus par le notebook.
+
+Le chemin du dataset doit être adapté à l'environnement d'exécution.
+
+Dans le notebook utilisé pour les expériences, les chemins de travail sont notamment :
+
+```text
+/content/drive/MyDrive/Animals10
+/content/animals10_data
+```
+
+Le corpus n'est pas fourni dans le dépôt GitHub.
+
+### 12.3 Exécuter le notebook
+
+Ouvrir le notebook :
+
+`CNN_Animals10_Comparaison_Transfert_Apprentissage.ipynb`
+
+Les cellules doivent être exécutées dans l'ordre.
+
+Le notebook prend en charge :
+
+1. l'importation des bibliothèques ;
+2. la configuration de l'environnement ;
+3. la préparation et la vérification du dataset ;
+4. la création ou le chargement des partitions ;
+5. la préparation des DataLoaders ;
+6. la définition des architectures ;
+7. l'entraînement des quatre configurations ;
+8. la sauvegarde des historiques et des checkpoints ;
+9. la comparaison des expériences ;
+10. la sélection des modèles ;
+11. l'évaluation sur le jeu de test ;
+12. la production des rapports et matrices de confusion ;
+13. l'analyse qualitative des erreurs.
+
+Les checkpoints doivent être régénérés localement en exécutant les expériences. Ils ne sont pas versionnés dans le dépôt.
+
+### 12.4 Reproduire l'évaluation finale
+
+Les deux configurations retenues sont :
+
+- CNN + Adam ;
+- ResNet18 + SGD.
+
+L'évaluation doit utiliser les checkpoints correspondant aux meilleurs scores de validation et le même jeu de test pour les deux modèles.
+
+Le jeu de test ne doit pas être utilisé pour sélectionner les modèles ou ajuster les hyperparamètres.
+
+---
+
+## 13. Conclusion
+
+Ce projet a permis de comparer deux approches de classification d'images sur Animals-10 : un CNN entraîné entièrement à partir de zéro et un modèle ResNet18 pré-entraîné sur ImageNet.
+
+Les résultats obtenus montrent un avantage important du transfert d'apprentissage dans les conditions expérimentales retenues.
+
+Le meilleur CNN, entraîné avec Adam, atteint un F1-score macro de 64,25 % sur le jeu de test, tandis que ResNet18 entraîné avec SGD atteint 96,64 %.
+
+ResNet18 obtient ainsi de meilleures performances sur l'ensemble des métriques globales étudiées, malgré un nombre de paramètres entraînables beaucoup plus élevé.
+
+Les expériences montrent également que le choix de l'optimiseur dépend de l'architecture : Adam est plus performant que SGD pour le CNN étudié, tandis que SGD obtient un léger avantage pour ResNet18.
+
+Enfin, cette comparaison met en évidence l'intérêt des modèles pré-entraînés lorsque le dataset disponible est limité par rapport aux grands corpus utilisés pour le pré-entraînement.
+
+Les résultats restent à interpréter en tenant compte des limites de l'étude, notamment l'utilisation d'une seule graine principale, le choix des hyperparamètres et les conditions matérielles de l'entraînement.
+
+**En conclusion, dans le cadre de cette expérimentation sur Animals-10, le transfert d'apprentissage avec ResNet18 constitue l'approche la plus performante, aussi bien en qualité de classification qu'en temps nécessaire pour atteindre le meilleur résultat de validation.**
